@@ -1,0 +1,38 @@
+name: List ECR Images
+
+on:
+  workflow_dispatch:   # allows you to trigger manually from Actions tab
+  push:                # (optional) also run on push
+    branches:
+      - main
+
+permissions:
+  id-token: write       # required for OIDC role assumption
+  contents: read        # required to checkout code (optional)
+
+jobs:
+  list-ecr-images:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::227295996532:role/jaime-role
+          aws-region: ap-northeast-1
+          audience: sts.amazonaws.com
+
+      - name: Verify caller identity
+        run: aws sts get-caller-identity
+
+      - name: List ECR repositories
+        run: aws ecr describe-repositories --region ap-northeast-1 --output table
+
+      - name: List ECR images from specific repo
+        run: |
+          aws ecr list-images \
+            --repository-name zap-poc \
+            --region ap-northeast-1 \
+            --output table
